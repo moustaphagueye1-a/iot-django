@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contrôle LED — IoT AGROTIC</title>
+
+  <!-- Google Fonts : police moderne et lisible -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ─────────────────────────────────────────────────
+       VARIABLES DE COULEUR
+    ───────────────────────────────────────────────── */
+    :root {
+      --vert-on:    #22c55e;
+      --rouge-off:  #ef4444;
+      --fond:       #0f172a;
+      --carte:      #1e293b;
+      --texte:      #f1f5f9;
+      --texte-dim:  #94a3b8;
+      --bordure:    #334155;
+      --accent:     #38bdf8;
+    }
+
+    /* ─────────────────────────────────────────────────
+       RESET ET BASE
+    ───────────────────────────────────────────────── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--fond);
+      color: var(--texte);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    /* ─────────────────────────────────────────────────
+       EN-TÊTE
+    ───────────────────────────────────────────────── */
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: 2rem;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    header p {
+      color: var(--texte-dim);
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+
+    /* ─────────────────────────────────────────────────
+       CARTE PRINCIPALE
+    ───────────────────────────────────────────────── */
+    .carte {
+      background: var(--carte);
+      border: 1px solid var(--bordure);
+      border-radius: 16px;
+      padding: 40px;
+      width: 100%;
+      max-width: 500px;
+      text-align: center;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    /* ─────────────────────────────────────────────────
+       INDICATEUR LED (ampoule visuelle)
+    ───────────────────────────────────────────────── */
+    .led-indicator {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      margin: 0 auto 24px;
+      transition: all 0.4s ease;
+      border: 3px solid transparent;
+    }
+
+    .led-indicator.on {
+      background: var(--vert-on);
+      box-shadow: 0 0 30px var(--vert-on), 0 0 60px rgba(34,197,94,0.4);
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    .led-indicator.off {
+      background: #1e293b;
+      border-color: var(--rouge-off);
+      box-shadow: 0 0 10px rgba(239,68,68,0.3);
+    }
+
+    /* ─────────────────────────────────────────────────
+       TEXTE D'ÉTAT
+    ───────────────────────────────────────────────── */
+    .etat-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 32px;
+    }
+
+    .etat-label.on  { color: var(--vert-on); }
+    .etat-label.off { color: var(--rouge-off); }
+
+    /* ─────────────────────────────────────────────────
+       BOUTONS
+    ───────────────────────────────────────────────── */
+    .boutons {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 14px 36px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: 'Inter', sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn-on {
+      background: var(--vert-on);
+      color: #fff;
+    }
+    .btn-on:hover {
+      background: #16a34a;
+      box-shadow: 0 4px 16px rgba(34,197,94,0.4);
+    }
+
+    .btn-off {
+      background: var(--rouge-off);
+      color: #fff;
+    }
+    .btn-off:hover {
+      background: #dc2626;
+      box-shadow: 0 4px 16px rgba(239,68,68,0.4);
+    }
+
+    /* ─────────────────────────────────────────────────
+       MESSAGE DE RETOUR (feedback après clic)
+    ───────────────────────────────────────────────── */
+    #message {
+      margin-top: 20px;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;          /* caché par défaut */
+      font-family: 'Space Mono', monospace;
+    }
+
+    #message.succes { background: rgba(34,197,94,0.15); color: var(--vert-on); border: 1px solid var(--vert-on); }
+    #message.erreur { background: rgba(239,68,68,0.15);  color: var(--rouge-off); border: 1px solid var(--rouge-off); }
+
+    /* ─────────────────────────────────────────────────
+       HISTORIQUE (tableau des logs)
+    ───────────────────────────────────────────────── */
+    .historique {
+      background: var(--carte);
+      border: 1px solid var(--bordure);
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 500px;
+      margin-top: 24px;
+    }
+
+    .historique h2 {
+      font-family: 'Space Mono', monospace;
+      font-size: 1rem;
+      color: var(--accent);
+      margin-bottom: 20px;
+      letter-spacing: 0.05em;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      color: var(--texte-dim);
+      border-bottom: 1px solid var(--bordure);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(51,65,85,0.5);
+      color: var(--texte);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+    }
+
+    .badge-on  { background: rgba(34,197,94,0.15); color: var(--vert-on); }
+    .badge-off { background: rgba(239,68,68,0.15);  color: var(--rouge-off); }
+
+    .vide { text-align: center; color: var(--texte-dim); padding: 20px; font-size: 0.9rem; }
+
+    /* ─────────────────────────────────────────────────
+       INFO TECHNIQUE (routes API)
+    ───────────────────────────────────────────────── */
+    .api-info {
+      background: var(--carte);
+      border: 1px solid var(--bordure);
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 500px;
+      margin-top: 24px;
+    }
+
+    .api-info h2 {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--texte-dim);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .route {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+    }
+
+    .method {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.7rem;
+    }
+    .get  { background: rgba(56,189,248,0.15); color: var(--accent); }
+    .post { background: rgba(168,85,247,0.15); color: #c084fc; }
+
+    .route-url { color: var(--texte-dim); }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══════════════════════════════ EN-TÊTE ═════════════════════════════ -->
+  <header>
+    <h1>💡 Contrôle LED</h1>
+    <p>Interface IoT — Projet AGROTIC | USSEIN Kaolack</p>
+  </header>
+
+  <!-- ═══════════════════════════ CARTE PRINCIPALE ════════════════════════ -->
+  <div class="carte">
+
+    <!-- Indicateur visuel de l'état de la LED -->
+    <div id="led-circle" class="led-indicator {{ etat_actuel|lower }}"></div>
+
+    <!-- Texte d'état -->
+    <div id="etat-texte" class="etat-label {{ etat_actuel|lower }}">
+      LED : {{ etat_actuel }}
+    </div>
+
+    <!-- Boutons ON / OFF -->
+    <div class="boutons">
+      <button class="btn btn-on"  onclick="changerEtat('ON')">⚡ ALLUMER</button>
+      <button class="btn btn-off" onclick="changerEtat('OFF')">✕ ÉTEINDRE</button>
+    </div>
+
+    <!-- Message de retour (succès ou erreur) -->
+    <div id="message"></div>
+
+  </div>
+
+  <!-- ═══════════════════════════ HISTORIQUE ══════════════════════════════ -->
+  <div class="historique">
+    <h2>📋 Historique (10 derniers)</h2>
+
+    {% if logs %}
+      <table>
+        <thead>
+          <tr>
+            <th>État</th>
+            <th>Date &amp; Heure</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+          <tr>
+            <td>
+              <span class="badge {% if log.etat == 'ON' %}badge-on{% else %}badge-off{% endif %}">
+                {{ log.etat }}
+              </span>
+            </td>
+            <td>{{ log.date }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="vide">Aucun enregistrement pour le moment.</p>
+    {% endif %}
+  </div>
+
+  <!-- ═══════════════════════════ INFO API ════════════════════════════════ -->
+  <div class="api-info">
+    <h2>🔌 Routes API (pour ESP32)</h2>
+    <div class="route">
+      <span class="method post">POST</span>
+      <span class="route-url">/api/led/ — {"etat": "ON"}</span>
+    </div>
+    <div class="route">
+      <span class="method get">GET</span>
+      <span class="route-url">/api/etat/ — retourne l'état actuel</span>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════ JAVASCRIPT ══════════════════════════════ -->
+  <script>
+    /**
+     * changerEtat(etat) — Envoie une requête POST à l'API Django
+     * @param {string} etat - 'ON' ou 'OFF'
+     */
+    async function changerEtat(etat) {
+      const msgEl = document.getElementById('message');
+
+      try {
+        // Envoi de la requête POST avec fetch()
+        const response = await fetch('/api/led/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ etat: etat })  // {"etat": "ON"} ou {"etat": "OFF"}
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          // ── Met à jour l'affichage sans recharger la page ──
+          const circle = document.getElementById('led-circle');
+          const texte  = document.getElementById('etat-texte');
+
+          // Mise à jour de l'indicateur LED
+          circle.className = 'led-indicator ' + etat.toLowerCase();
+          texte.className  = 'etat-label ' + etat.toLowerCase();
+          texte.textContent = 'LED : ' + etat;
+
+          // Affiche un message de succès
+          afficherMessage('✔ LED ' + etat + ' enregistré !', 'succes');
+
+          // Recharge la page après 2s pour rafraîchir l'historique
+          setTimeout(() => location.reload(), 2000);
+
+        } else {
+          afficherMessage('✗ Erreur : ' + (data.erreur || 'inconnue'), 'erreur');
+        }
+
+      } catch (err) {
+        // Erreur réseau ou serveur inaccessible
+        afficherMessage('✗ Connexion impossible au serveur', 'erreur');
+        console.error(err);
+      }
+    }
+
+    /** Affiche un message temporaire sous les boutons */
+    function afficherMessage(texte, type) {
+      const el = document.getElementById('message');
+      el.textContent = texte;
+      el.className = type;       // 'succes' ou 'erreur'
+      el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+  </script>
+
+</body>
+</html>
